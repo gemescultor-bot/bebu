@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bio-Link: Genetic Compatibility Analysis</title>
+    <style>
+        * { margin:0; padding:0; box-sizing:border-box; font-family:"Segoe UI", Roboto, sans-serif; }
+        
+        body {
+            height:100vh;
+            background: #020d0a;
+            overflow:hidden;
+            color:#eafff4;
+            display:flex;
+            align-items:center;
+            justify-content:center;
+        }
+
+        /* ---------- ENTRY OVERLAY ---------- */
+        #entry-overlay {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: radial-gradient(circle at center, #0a2e24, #020d0a);
+            z-index: 200;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            transition: opacity 1s ease;
+        }
+
+        .pulse-btn {
+            padding: 20px 40px;
+            font-size: 18px;
+            background: transparent;
+            color: #7cffc7;
+            border: 2px solid #7cffc7;
+            border-radius: 50px;
+            cursor: pointer;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            box-shadow: 0 0 20px rgba(124, 255, 199, 0.4);
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0% { transform: scale(1); box-shadow: 0 0 20px rgba(124, 255, 199, 0.4); }
+            50% { transform: scale(1.05); box-shadow: 0 0 40px rgba(124, 255, 199, 0.7); }
+            100% { transform: scale(1); box-shadow: 0 0 20px rgba(124, 255, 199, 0.4); }
+        }
+
+        /* ---------- DYNAMIC DNA BACKGROUND ---------- */
+        .dna-bg {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            z-index: 0; display: flex; justify-content: space-around;
+            perspective: 1000px; opacity: 0.35;
+        }
+        .helix {
+            position: relative; width: 60px; height: 100%;
+            transform-style: preserve-3d; animation: rotateHelix 7s linear infinite;
+        }
+        @keyframes rotateHelix { from { transform: rotateY(0deg); } to { transform: rotateY(360deg); } }
+        .dot { position: absolute; width: 10px; height: 10px; border-radius: 50%; box-shadow: 0 0 10px currentColor; }
+
+        /* ---------- FLOATING HEARTS ---------- */
+        .floating-heart {
+            position: absolute; bottom: -50px; font-size: 22px; opacity: 0.7;
+            z-index: 1; user-select: none; pointer-events: none;
+            animation: floatUp linear infinite;
+        }
+        @keyframes floatUp {
+            0% { transform: translateY(0) translateX(0) rotate(0deg); opacity: 0; }
+            10% { opacity: 0.7; }
+            90% { opacity: 0.7; }
+            100% { transform: translateY(-115vh) translateX(70px) rotate(360deg); opacity: 0; }
+        }
+
+        /* ---------- CARD STYLE ---------- */
+        .card {
+            width: 420px; padding: 45px 35px; border-radius: 40px;
+            background: rgba(15, 45, 38, 0.85); backdrop-filter: blur(25px);
+            -webkit-backdrop-filter: blur(25px); text-align: center;
+            box-shadow: 0 0 60px rgba(62, 207, 142, 0.2);
+            border: 1px solid rgba(124, 255, 199, 0.15);
+            position: relative; z-index: 10;
+            display: none; /* Hidden until overlay is clicked */
+        }
+
+        h1 { color:#7cffc7; margin-bottom:15px; text-shadow: 0 0 15px rgba(124,255,199,0.5); }
+        h2 { margin-bottom:25px; font-weight: 600; font-size: 1.4rem; }
+        p { font-size:16px; line-height: 1.6; margin-bottom:20px; color: #a5d6be; }
+        
+        #progress-container {
+            width: 100%; height: 8px; background: rgba(255,255,255,0.1);
+            border-radius: 10px; margin: 25px 0; overflow: hidden;
+        }
+        #progress-bar {
+            width: 0%; height: 100%; background: #7cffc7;
+            box-shadow: 0 0 10px #7cffc7; transition: width 0.3s ease;
+        }
+
+        .buttons { position:relative; height:120px; margin-top: 20px; }
+        button {
+            padding:12px 26px; font-size:16px; border:none; border-radius:30px; 
+            cursor:pointer; font-weight: bold; transition: 0.3s;
+        }
+        #yes {
+            position:absolute; left: 50%; transform: translateX(-110%);
+            background: linear-gradient(135deg,#7cffc7,#3ecf8e); color:#033;
+        }
+        #no {
+            position:absolute; left: 50%; transform: translateX(10%);
+            background: rgba(255, 255, 255, 0.1); color:#fff;
+        }
+
+        #music-toggle {
+            position: fixed; bottom: 20px; right: 20px; z-index: 100;
+            background: rgba(124, 255, 199, 0.2); border: 1px solid #7cffc7;
+            color: #7cffc7; padding: 10px; border-radius: 50%;
+            cursor: pointer; width: 45px; height: 45px; display: flex; align-items: center; justify-content: center;
+        }
+
+        #page2 { display:none; animation: fadeIn 0.8s ease forwards; }
+        @keyframes fadeIn { from { opacity:0; transform: translateY(20px); } to { opacity:1; transform: translateY(0); } }
+
+        .gallery { display:grid; grid-template-columns:repeat(2,1fr); gap:12px; margin-top:20px; }
+        .gallery img { width:100%; height:120px; object-fit:cover; border-radius:15px; border: 2px solid rgba(124, 255, 199, 0.3); }
+        .emoji-explosion { position:fixed; pointer-events:none; z-index:100; }
+    </style>
+</head>
+<body>
+
+<div id="entry-overlay">
+    <button class="pulse-btn" onclick="startExperience()">Click to Start Bio-Scan</button>
+</div>
+
+<div class="dna-bg" id="dna-container"></div>
+<div id="hearts-container"></div>
+
+<button id="music-toggle" title="Toggle Music">🎵</button>
+
+<audio id="bg-music" loop>
+    <source src="Ed Sheeran - Perfect (Lyrics).mp3" type="audio/mpeg">
+</audio>
+
+<div class="card" id="main-card">
+    <div id="loading-zone">
+        <h1 id="status-text">Initializing Bio-Scan...</h1>
+        <div id="progress-container"><div id="progress-bar"></div></div>
+        <p id="loading-subtext" style="font-family: monospace; font-size: 14px;">Locating subject: 'Bebu'...</p>
+    </div>
+
+    <div id="main-content" style="display: none;">
+        <h1>💖 Kinsa man ang bb nako? Uwu 💖</h1>
+        <p>Bebu labyu mwehehe. Despite my busy schedule and my never-ending to-do list, being yours is the only thing I'm doing right hehehe. Naa koy usa ka hinangdum na pangutana…</p>
+        <h2>Would you be my Valentine?</h2>
+        <div class="buttons">
+            <button id="yes">Yes 💕</button>
+            <button id="no">No 🙈</button>
+        </div>
+    </div>
+
+    <div id="page2">
+        <h1 style="font-size: 2.2rem;">100% MATCH! 💘</h1>
+        <p style="color: #7cffc7; font-family: monospace; margin-bottom: 10px;"></p>
+        <p>Screenshot your answer and send to bebu to make him Kilig Kilig na murag gigitik uwu. 🥰</p>
+        <div class="gallery">
+            <img src="https://lh3.googleusercontent.com/d/1kUpyaIU637PMzrhtd-X_pIA-Gnfl1asS" alt="Us 1">
+            <img src="https://lh3.googleusercontent.com/d/1n5MirW1Zza2-E3ltizfwEb_BWYTYUPgW" alt="Us 2">
+            <img src="https://lh3.googleusercontent.com/d/1D1Uk-nAUN_8us1DirQXv6lTyquRkUISB" alt="Us 3">
+            <img src="https://lh3.googleusercontent.com/d/1kiBJ05fZo6Vf9mlLmHMhaSYuOD6SZbfW" alt="Us 4">
+        </div>
+    </div>
+</div>
+
+<script>
+    const dnaContainer = document.getElementById('dna-container');
+    const heartsContainer = document.getElementById('hearts-container');
+    const music = document.getElementById('bg-music');
+    const musicToggle = document.getElementById('music-toggle');
+    const colors = ['#7cffc7', '#ff6b6b', '#a855f7'];
+
+    function initBackground() {
+        for (let h = 0; h < 3; h++) {
+            const helix = document.createElement('div');
+            helix.className = 'helix';
+            for (let i = 0; i < 25; i++) {
+                const d1 = document.createElement('div'); d1.className = 'dot';
+                d1.style.top = (i * 4) + '%'; d1.style.background = colors[0]; d1.style.color = colors[0];
+                d1.style.transform = `rotateY(${i*30}deg) translateZ(35px)`;
+                const d2 = document.createElement('div'); d2.className = 'dot';
+                d2.style.top = (i * 4) + '%'; d2.style.background = colors[1]; d2.style.color = colors[1];
+                d2.style.transform = `rotateY(${i*30+180}deg) translateZ(35px)`;
+                helix.appendChild(d1); helix.appendChild(d2);
+            }
+            dnaContainer.appendChild(helix);
+        }
+        for (let i = 0; i < 25; i++) {
+            const h = document.createElement('div');
+            h.className = 'floating-heart'; h.innerText = '❤️';
+            h.style.left = Math.random() * 100 + 'vw';
+            h.style.animationDuration = (Math.random() * 3 + 5) + 's';
+            h.style.animationDelay = (Math.random() * 8) + 's';
+            heartsContainer.appendChild(h);
+        }
+    }
+
+    // --- MAIN START TRIGGER ---
+    function startExperience() {
+        // Play Music
+        music.play();
+        
+        // Hide Overlay
+        const overlay = document.getElementById('entry-overlay');
+        overlay.style.opacity = '0';
+        setTimeout(() => overlay.style.display = 'none', 1000);
+
+        // Show Card
+        document.getElementById('main-card').style.display = 'block';
+
+        // Start Backgrounds
+        initBackground();
+
+        // Start the Loading Animation
+        startLoading();
+    }
+
+    musicToggle.addEventListener('click', (e) => {
+        if (music.paused) { music.play(); musicToggle.innerText = "🎵"; }
+        else { music.pause(); musicToggle.innerText = "🔇"; }
+    });
+
+    function startLoading() {
+        const steps = [
+            { p: 25, s: "Extracting DNA...", t: "Finding base pairs..." },
+            { p: 55, s: "Sequencing...", t: "Analyzing chemistry..." },
+            { p: 85, s: "Finalizing...", t: "Almost there, bebu..." },
+            { p: 100, s: "Match Found!", t: "Target is Perfect." }
+        ];
+        let cur = 0;
+        const loadInt = setInterval(() => {
+            if (cur < steps.length) {
+                document.getElementById('progress-bar').style.width = steps[cur].p + "%";
+                document.getElementById('status-text').innerText = steps[cur].s;
+                document.getElementById('loading-subtext').innerText = steps[cur].t;
+                cur++;
+            } else {
+                clearInterval(loadInt);
+                setTimeout(() => {
+                    document.getElementById('loading-zone').style.display = 'none';
+                    document.getElementById('main-content').style.display = 'block';
+                }, 600);
+            }
+        }, 900);
+    }
+
+    // "No" button logic
+    const noBtn = document.getElementById("no");
+    noBtn.addEventListener("mouseover", () => {
+        const x = Math.random() * (window.innerWidth - 200) - (window.innerWidth/2 - 100);
+        const y = Math.random() * (window.innerHeight - 100) - (window.innerHeight/2 - 50);
+        noBtn.style.position = 'fixed';
+        noBtn.style.left = '50%'; noBtn.style.top = '50%';
+        noBtn.style.transform = `translate(${x}px, ${y}px)`;
+    });
+
+    // "Yes" button logic
+    document.getElementById("yes").addEventListener("click", () => {
+        fetch("YOUR_FORMSPREE_URL_HERE", {
+            method: "POST", headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ message: "YES! ❤️ gemescultor@gmail.com" })
+        }).catch(() => {});
+        document.getElementById('main-content').style.display = "none";
+        document.getElementById('page2').style.display = "block";
+        explode();
+    });
+
+    function explode() {
+        for (let i = 0; i < 60; i++) {
+            const c = document.createElement('div');
+            c.className = 'emoji-explosion'; c.innerText = '❤️';
+            c.style.left = Math.random() * 100 + 'vw'; c.style.top = '100vh';
+            c.style.fontSize = Math.random() * 25 + 20 + 'px';
+            document.body.appendChild(c);
+            c.animate([
+                { transform: `translate(0, 0) rotate(0deg)`, opacity: 1 },
+                { transform: `translate(${(Math.random()-0.5)*600}px, -125vh) rotate(${Math.random()*720}deg)`, opacity: 0 }
+            ], { duration: Math.random()*2000+1500 }).onfinish = () => c.remove();
+        }
+    }
+</script>
+</body>
+</html>
